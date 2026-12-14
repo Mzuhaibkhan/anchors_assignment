@@ -1,6 +1,6 @@
 import styles from './SlotGrid.module.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { formatCountdown, formatINR } from '../../utils/format';
+import { fmtTurfTime, formatCountdown, formatINR } from '../../utils/format';
 import { useCountdown } from '../../hooks/useCountdown';
 import RainBadge from '../RainBadge/RainBadge';
 
@@ -15,6 +15,7 @@ function HoldTimerLabel({ holdExpiresAt, serverOffsetMs, onExpire }) {
 
 export default function SlotGrid({
   slots,
+  timezone = 'Asia/Kolkata',
   weatherByStartIso,
   weatherProvider,
   weatherLoading,
@@ -115,7 +116,9 @@ export default function SlotGrid({
               onClick={() => onSelectSlot(slot, weatherSlot)}
             >
               <div className={styles.topRow}>
-                <span className={styles.timeLabel}>{slot.startTime}</span>
+                <span className={styles.timeLabel} style={{ fontSize: '1.18rem' }}>
+                  {fmtTurfTime(slot.start, timezone)}
+                </span>
                 <span className={styles.statusTag}>
                   {isHeldByYou && slot.holdExpiresAt ? (
                     <HoldTimerLabel

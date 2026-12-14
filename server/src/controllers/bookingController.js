@@ -21,9 +21,13 @@ export const createBookingBodySchema = z
   .object({
     turfId: objectIdSchema,
     date: z.string().regex(DATE_REGEX, 'date must be YYYY-MM-DD'),
-    startTime: z.string().min(1, 'startTime is required'),
+    startTime: z.string().min(1).optional(),
+    slotStart: z.string().min(1).optional(),
   })
-  .strict();
+  .strict()
+  .refine((data) => Boolean(data.startTime || data.slotStart), {
+    message: 'Either startTime or slotStart is required',
+  });
 
 export const cancelBodySchema = z.preprocess(
   (val) => val ?? {},
@@ -48,7 +52,7 @@ export const myBookingsQuerySchema = z
   .strict();
 
 export async function handleCreateDirectBooking(req, res) {
-  const { turfId, date, startTime } = req.body;
+  const { turfId, date, startTime, slotStart } = req.body;
   if (!isValidDateString(date)) {
     throw new HttpError(400, 'VALIDATION_ERROR', 'Invalid calendar date.');
   }
@@ -64,6 +68,7 @@ export async function handleCreateDirectBooking(req, res) {
     turf,
     date,
     startTime,
+    slotStart,
     status: 'CONFIRMED',
     now,
   });
@@ -75,7 +80,7 @@ export async function handleCreateDirectBooking(req, res) {
 }
 
 export async function handleCreateHold(req, res) {
-  const { turfId, date, startTime } = req.body;
+  const { turfId, date, startTime, slotStart } = req.body;
   if (!isValidDateString(date)) {
     throw new HttpError(400, 'VALIDATION_ERROR', 'Invalid calendar date.');
   }
@@ -91,6 +96,7 @@ export async function handleCreateHold(req, res) {
     turf,
     date,
     startTime,
+    slotStart,
     status: 'HELD',
     now,
   });

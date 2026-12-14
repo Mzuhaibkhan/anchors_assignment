@@ -4,9 +4,12 @@ import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import {
   handleOwnerBookings,
+  handleOwnerCancelBooking,
   handleOwnerSummary,
   handleOwnerTurfs,
   ownerBookingsQuerySchema,
+  ownerCancelBodySchema,
+  ownerSummaryQuerySchema,
 } from '../controllers/ownerController.js';
 
 const router = Router();
@@ -19,6 +22,15 @@ router.get(
   validate({ query: ownerBookingsQuerySchema }),
   asyncHandler(handleOwnerBookings),
 );
-router.get('/summary', asyncHandler(handleOwnerSummary));
+router.post(
+  '/bookings/:id/cancel',
+  validate({ body: ownerCancelBodySchema }),
+  asyncHandler(handleOwnerCancelBooking),
+);
+router.get(
+  '/summary',
+  validate({ query: ownerSummaryQuerySchema }),
+  asyncHandler(handleOwnerSummary),
+);
 
 export default router;

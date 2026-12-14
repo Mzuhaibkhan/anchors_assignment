@@ -28,23 +28,30 @@ export async function expireStaleHolds(filter = {}, now = new Date()) {
   );
 }
 
-export async function occupySlot({
-  userId,
-  turf,
-  date,
-  startTime,
-  status,
-  now = new Date(),
-}) {
-  if (!turf || !turf.isActive) {
-    throw new HttpError(404, 'NOT_FOUND', 'Turf not found.');
+function resolveSlot({ slots, startTime, slotStart }) {
+  if (slotStart !== undefined && slotStart !== null && slotStart !== '') {
+    const ms = new Date(slotStart).getTime();
+    if (Number.isNaN(ms)) {
+      throw new HttpError(
+        422,
+        'INVALID_SLOT',
+        'Requested slotStart is not a valid slot for this turf.',
+        { reason: 'NOT_A_SLOT' },
+      );
+    }
+    const found = slots.find((s) => s.startUtc.getTime() === ms);
+    if (!found) {
+      throw new HttpError(
+        422,
+        'INVALID_SLOT',
+        'Requested slotStart is not a valid slot for this turf.',
+        { reason: 'NOT_A_SLOT' },
+      );
+    }
+    return found;
   }
 
-  if (!isValidDateString(date)) {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'Invalid date format.');
-  }
-
-  if (!SLOT_TIME_REGEX.test(startTime)) {
+  if (!SLOT_TIME_REGEX.test(startTime || '')) {
     if (startTime === '24:00') {
       throw new HttpError(
         422,
@@ -61,15 +68,8 @@ export async function occupySlot({
     );
   }
 
-  const validSlots = generateSlots({
-    openTime: turf.openTime,
-    closeTime: turf.closeTime,
-    timezone: turf.timezone,
-    date,
-  });
-
-  const targetSlot = validSlots.find((s) => s.startTime === startTime);
-  if (!targetSlot) {
+  const matches = slots.filter((s) => s.startTime === startTime);
+  if (matches.length === 0) {
     throw new HttpError(
       422,
       'INVALID_SLOT',
@@ -77,6 +77,45 @@ export async function occupySlot({
       { reason: 'OUTSIDE_HOURS' },
     );
   }
+  if (matches.length > 1) {
+    throw new HttpError(
+      422,
+      'INVALID_SLOT',
+      'This local hour occurs twice due to daylight saving time. Please select a specific slotStart.',
+      {
+        reason: 'AMBIGUOUS_LOCAL_TIME',
+        options: matches.map((m) => m.startUtc.toISOString()),
+      },
+    );
+  }
+  return matches[0];
+}
+
+export async function occupySlot({
+  userId,
+  turf,
+  date,
+  startTime,
+  slotStart,
+  status,
+  now = new Date(),
+}) {
+  if (!turf || !turf.isActive) {
+    throw new HttpError(404, 'NOT_FOUND', 'Turf not found.');
+  }
+
+  if (!isValidDateString(date)) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'Invalid date format.');
+  }
+
+  const validSlots = generateSlots({
+    openTime: turf.openTime,
+    closeTime: turf.closeTime,
+    timezone: turf.timezone,
+    date,
+  });
+
+  const targetSlot = resolveSlot({ slots: validSlots, startTime, slotStart });
 
   const maxAdvanceDays = Number(
     process.env.MAX_ADVANCE_DAYS ?? env.MAX_ADVANCE_DAYS,
@@ -140,9 +179,10 @@ export async function occupySlot({
       ? new Date(now.getTime() + holdMinutes * 60 * 1000)
       : null;
 
+  let booking;
   try {
     // Deliberately insert directly without a pre-check; the partial unique index arbitrates races.
-    const booking = await Booking.create({
+    booking = await Booking.create({
       turf: turf._id,
       user: userId,
       owner: turf.owner,
@@ -152,6 +192,7 @@ export async function occupySlot({
       pricePaise: turf.pricePerHourPaise,
       status,
       isActive: true,
+      isSelfBooking: String(userId) === String(turf.owner),
       rainChanceAtBooking,
       rainProvider,
       refund: null,
@@ -159,8 +200,6 @@ export async function occupySlot({
       confirmedAt: status === 'CONFIRMED' ? now : null,
       cancelledAt: null,
     });
-
-    return booking;
   } catch (err) {
     if (err?.code === 11000) {
       throw new HttpError(
@@ -171,6 +210,40 @@ export async function occupySlot({
     }
     throw err;
   }
+
+  // Post-insert re-check: catches concurrent turf deactivation or opening-hours shrink.
+  const fresh = await Turf.findById(turf._id)
+    .select('openTime closeTime timezone isActive')
+    .lean();
+  const stillValid =
+    Boolean(fresh?.isActive) &&
+    generateSlots({
+      openTime: fresh.openTime,
+      closeTime: fresh.closeTime,
+      timezone: fresh.timezone,
+      date,
+    }).some((s) => s.startUtc.getTime() === targetSlot.startUtc.getTime());
+
+  if (!stillValid) {
+    await Booking.updateOne(
+      { _id: booking._id },
+      {
+        $set: { status: 'EXPIRED', isActive: false },
+        $unset: { holdExpiresAt: 1 },
+      },
+    );
+    if (!fresh?.isActive) {
+      throw new HttpError(404, 'NOT_FOUND', 'Turf not found.');
+    }
+    throw new HttpError(
+      422,
+      'INVALID_SLOT',
+      'Slot is outside turf opening hours.',
+      { reason: 'OUTSIDE_HOURS' },
+    );
+  }
+
+  return booking;
 }
 
 export async function confirmHold({ bookingId, userId, now = new Date() }) {
@@ -454,6 +527,7 @@ export async function cancelBooking({
         status: 'CANCELLED',
         isActive: false,
         cancelledAt: now,
+        cancelledBy: 'USER',
         refund: {
           amountPaise: quote.amountPaise,
           percent: quote.percent,

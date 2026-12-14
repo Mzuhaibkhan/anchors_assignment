@@ -1,5 +1,4 @@
 import mongoose from 'mongoose';
-import { DateTime } from 'luxon';
 import { Turf } from '../models/Turf.js';
 import { Booking } from '../models/Booking.js';
 import { env } from '../config/env.js';
@@ -9,6 +8,7 @@ import { escapeRegex } from '../utils/regex.js';
 import { parseHour } from '../utils/time.js';
 import { geocodeForSave } from './geocoding.js';
 import { expireStaleHolds } from './bookingService.js';
+import { generateSlots } from './slots.js';
 
 export async function createTurf({
   ownerId,
@@ -163,36 +163,70 @@ export async function updateTurf({ turfId, userId, updates, now = new Date() }) 
   const hoursChanged =
     updates.openTime !== undefined || updates.closeTime !== undefined;
   if (hoursChanged) {
+    const before = { openTime: turf.openTime, closeTime: turf.closeTime };
+    const newHours = { openTime: nextOpen, closeTime: nextClose };
+
+    await Turf.updateOne({ _id: turf._id }, { $set: newHours });
     await expireStaleHolds({ turf: turf._id }, now);
+
     const futureActive = await Booking.find({
       turf: turf._id,
       isActive: true,
       slotStart: mongoose.trusted({ $gt: now }),
-    }).lean();
+    })
+      .select('date slotStart status holdExpiresAt')
+      .lean();
 
-    const conflictingDates = new Set();
-    for (const booking of futureActive) {
-      if (
-        booking.status === 'HELD' &&
-        (!booking.holdExpiresAt || booking.holdExpiresAt <= now)
-      ) {
-        continue;
+    const validByDate = new Map();
+    const conflicts = futureActive.filter((b) => {
+      if (!validByDate.has(b.date)) {
+        validByDate.set(
+          b.date,
+          new Set(
+            generateSlots({
+              openTime: newHours.openTime,
+              closeTime: newHours.closeTime,
+              timezone: turf.timezone,
+              date: b.date,
+            }).map((s) => s.startUtc.getTime()),
+          ),
+        );
       }
-      const slotHour = DateTime.fromJSDate(booking.slotStart, {
-        zone: turf.timezone,
-      }).hour;
-      if (slotHour < openHour || slotHour >= closeHour) {
-        conflictingDates.add(booking.date);
-      }
-    }
+      return !validByDate.get(b.date).has(b.slotStart.getTime());
+    });
 
-    if (conflictingDates.size > 0) {
-      throw new HttpError(
-        409,
-        'TURF_HAS_BOOKINGS',
-        'Cannot change opening hours because existing future bookings fall outside the new window.',
-        { conflictingDates: Array.from(conflictingDates).sort() },
-      );
+    if (conflicts.length > 0) {
+      await Turf.updateOne({ _id: turf._id }, { $set: before });
+      const confirmed = conflicts
+        .filter((b) => b.status === 'CONFIRMED')
+        .map((b) => b.slotStart);
+      const held = conflicts
+        .filter((b) => b.status === 'HELD')
+        .map((b) => ({
+          slotStart: b.slotStart,
+          holdExpiresAt: b.holdExpiresAt,
+        }));
+      const conflictingDates = Array.from(
+        new Set(conflicts.map((b) => b.date)),
+      ).sort();
+
+      let message = 'Some future bookings fall outside the new hours.';
+      if (confirmed.length === 0 && held.length > 0) {
+        const latestHoldMs = Math.max(
+          ...held.map((h) => new Date(h.holdExpiresAt).getTime()),
+        );
+        const waitMins = Math.max(
+          1,
+          Math.ceil((latestHoldMs - now.getTime()) / 60_000),
+        );
+        message = `Active slot holds fall outside the new hours. Retry in about ${waitMins} minute(s) after they expire.`;
+      }
+
+      throw new HttpError(409, 'TURF_HAS_BOOKINGS', message, {
+        confirmed,
+        held,
+        conflictingDates,
+      });
     }
   }
 

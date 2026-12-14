@@ -1,4 +1,5 @@
-import { formatHour, parseHour, slotInstant } from '../utils/time.js';
+import { DateTime } from 'luxon';
+import { formatHour, parseHour } from '../utils/time.js';
 
 export function generateSlots({ openTime, closeTime, timezone, date }) {
   const openHour = parseHour(openTime);
@@ -11,15 +12,29 @@ export function generateSlots({ openTime, closeTime, timezone, date }) {
     return [];
   }
 
+  const day = DateTime.fromISO(date, { zone: timezone }).startOf('day');
+  if (!day.isValid) {
+    return [];
+  }
+
+  const start = day.set({ hour: openHour });
+  const end =
+    closeHour === 24 ? day.plus({ days: 1 }) : day.set({ hour: closeHour });
+
   const slots = [];
-  for (let hour = openHour; hour < closeHour; hour++) {
-    const startDt = slotInstant({ date, hour, zone: timezone });
-    const endDt = startDt.plus({ hours: 1 });
+  for (
+    let t = start;
+    t.toMillis() < end.toMillis();
+    t = t.plus({ hours: 1 })
+  ) {
+    const next = t.plus({ hours: 1 });
     slots.push({
-      hour,
-      startTime: formatHour(hour),
-      startUtc: startDt.toJSDate(),
-      endUtc: endDt.toJSDate(),
+      hour: t.hour,
+      startTime: formatHour(t.hour),
+      offsetMinutes: t.offset,
+      localKey: t.toFormat("yyyy-LL-dd'T'HH':00'"),
+      startUtc: t.toUTC().toJSDate(),
+      endUtc: next.toUTC().toJSDate(),
     });
   }
   return slots;
@@ -80,6 +95,7 @@ export function buildSlotView({
       end: slot.endUtc.toISOString(),
       startTime: slot.startTime,
       hour: slot.hour,
+      offsetMinutes: slot.offsetMinutes,
       status,
       pricePaise: pricePerHourPaise,
       ...(holdExpiresAt !== undefined ? { holdExpiresAt, bookingId } : {}),

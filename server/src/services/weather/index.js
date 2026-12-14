@@ -223,7 +223,8 @@ export async function getWeatherForSlots({ turf, date, slots, now = new Date() }
       };
     }
 
-    const localKey = formatLocalDateTimeKey(slot.startUtc, turf.timezone);
+    const localKey =
+      slot.localKey ?? formatLocalDateTimeKey(slot.startUtc, turf.timezone);
     if (!result.hourly.has(localKey)) {
       return {
         start: slot.startUtc.toISOString(),

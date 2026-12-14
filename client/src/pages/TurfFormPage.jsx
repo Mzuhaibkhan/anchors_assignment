@@ -120,7 +120,14 @@ export default function TurfFormPage() {
         setAmbiguousCandidates(err.details?.candidates || []);
       } else if (err.code === 'TURF_HAS_BOOKINGS') {
         setError(err.message);
-        setConflictingDates(err.details?.conflictingDates || []);
+        const dates = new Set(err.details?.conflictingDates || []);
+        for (const dt of err.details?.confirmed || []) {
+          dates.add(String(dt).slice(0, 10));
+        }
+        for (const h of err.details?.held || []) {
+          dates.add(String(h.slotStart).slice(0, 10));
+        }
+        setConflictingDates(Array.from(dates).sort());
       } else {
         setError(err.message || 'Failed to save turf.');
       }
@@ -159,6 +166,14 @@ export default function TurfFormPage() {
       <section className={styles.pageBody}>
         <div className="container" style={{ maxWidth: '860px' }}>
           <div className={styles.stack}>
+            <div className={styles.panel}>
+              <p className="mono sm">Rain-Check Policy for Turf Owners</p>
+              <p className="sm" style={{ marginTop: '0.35rem' }}>
+                Players get a full refund on late cancellations when rain chance
+                is 60% or more.
+              </p>
+            </div>
+
             {savedTurf ? (
               <div className={styles.alertSuccess}>
                 <p className="mono sm">

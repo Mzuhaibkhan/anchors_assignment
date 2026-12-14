@@ -55,7 +55,13 @@ export function describeRefund(
   result,
   rainSource = 'unknown',
   rainProvider = null,
+  cancelReason = null,
 ) {
+  if (result.reason === 'OWNER_CANCELLED') {
+    const suffix = cancelReason ? ` Reason: ${cancelReason}` : '';
+    return `100% refund. The turf owner cancelled this booking.${suffix}`;
+  }
+
   if (!result.allowed) {
     return 'Slot has already started and cannot be cancelled.';
   }

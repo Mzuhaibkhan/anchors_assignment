@@ -2,7 +2,7 @@ import styles from './Pages.module.css';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../api/client';
-import { formatCountdown, formatINR } from '../utils/format';
+import { fmtTurfTime, formatCountdown, formatINR } from '../utils/format';
 import { useCountdown } from '../hooks/useCountdown';
 import PageHeader from '../components/PageHeader/PageHeader';
 import CancelModal from '../components/Modals/CancelModal';
@@ -242,8 +242,12 @@ export default function MyBookingsPage() {
                         {b.turf?.address}
                       </p>
                       <p className="mono sm">
-                        {b.date} · {b.startTime} · Price snapshot:{' '}
-                        {formatINR(b.pricePaise)}
+                        {b.date} ·{' '}
+                        {fmtTurfTime(
+                          b.slotStart,
+                          b.turf?.timezone || 'Asia/Kolkata',
+                        )}{' '}
+                        · Price snapshot: {formatINR(b.pricePaise)}
                         {b.rainChanceAtBooking != null
                           ? ` · Rain at booking: ${b.rainChanceAtBooking}%`
                           : ''}
@@ -254,6 +258,12 @@ export default function MyBookingsPage() {
                           className={styles.alertSuccess}
                           style={{ marginTop: '0.4rem' }}
                         >
+                          {b.cancelledBy === 'OWNER' ? (
+                            <p className="sm" style={{ fontWeight: 500 }}>
+                              Cancelled by the owner
+                              {b.cancelReason ? `: ${b.cancelReason}` : ''}
+                            </p>
+                          ) : null}
                           <p className="mono sm">
                             Refund: {formatINR(b.refund.amountPaise)} (
                             {b.refund.percent}% · {b.refund.reason})

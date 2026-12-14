@@ -2,9 +2,10 @@ import styles from './Pages.module.css';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../api/client';
-import { formatINR } from '../utils/format';
+import { fmtTurfTime, formatINR } from '../utils/format';
 import PageHeader from '../components/PageHeader/PageHeader';
 import Button from '../components/Button/Button';
+import OwnerCancelModal from '../components/Modals/OwnerCancelModal';
 
 export default function OwnerDashboardPage() {
   const [summary, setSummary] = useState(null);
@@ -12,8 +13,14 @@ export default function OwnerDashboardPage() {
   const [bookings, setBookings] = useState([]);
   const [selectedTurf, setSelectedTurf] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('');
+  const [excludeSelf, setExcludeSelf] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [banner, setBanner] = useState('');
+
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelError, setCancelError] = useState('');
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -23,9 +30,10 @@ export default function OwnerDashboardPage() {
       if (selectedTurf) bookingParams.set('turfId', selectedTurf);
       if (selectedStatus) bookingParams.set('status', selectedStatus);
       const qs = bookingParams.toString() ? `?${bookingParams.toString()}` : '';
+      const sumQs = excludeSelf ? '?excludeSelf=true' : '';
 
       const [sumData, turfsData, bookingsData] = await Promise.all([
-        apiRequest('/api/owner/summary'),
+        apiRequest(`/api/owner/summary${sumQs}`),
         apiRequest('/api/owner/turfs'),
         apiRequest(`/api/owner/bookings${qs}`),
       ]);
@@ -37,11 +45,35 @@ export default function OwnerDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedTurf, selectedStatus]);
+  }, [selectedTurf, selectedStatus, excludeSelf]);
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  const handleOwnerCancel = async (reason) => {
+    if (!cancelTarget) return;
+    setCancelBusy(true);
+    setCancelError('');
+    setBanner('');
+    try {
+      const body = reason ? { reason } : {};
+      const res = await apiRequest(
+        `/api/owner/bookings/${cancelTarget._id}/cancel`,
+        {
+          method: 'POST',
+          body,
+        },
+      );
+      setCancelTarget(null);
+      setBanner(res.message || 'Booking cancelled with 100% refund.');
+      loadAll();
+    } catch (err) {
+      setCancelError(err.message || 'Could not cancel booking.');
+    } finally {
+      setCancelBusy(false);
+    }
+  };
 
   const totals = summary?.totals || {
     confirmedCount: 0,
@@ -49,6 +81,7 @@ export default function OwnerDashboardPage() {
     grossPaise: 0,
     refundedPaise: 0,
     netPaise: 0,
+    selfBookings: { count: 0, netPaise: 0 },
   };
 
   return (
@@ -67,6 +100,12 @@ export default function OwnerDashboardPage() {
       <section className={styles.pageBody}>
         <div className="container">
           <div className={styles.stack}>
+            {banner ? (
+              <div className={styles.alertSuccess}>
+                <p>{banner}</p>
+              </div>
+            ) : null}
+
             {error ? <div className={styles.alertError}>{error}</div> : null}
 
             <div className={styles.kpiGrid}>
@@ -75,7 +114,12 @@ export default function OwnerDashboardPage() {
                 <span className={styles.kpiValue}>
                   {formatINR(totals.netPaise)}
                 </span>
-                <span className="sm">Gross minus refunds</span>
+                <span
+                  className="sm"
+                  title="Net = gross minus refunds. Cancelling changes past totals."
+                >
+                  Net = gross minus refunds. Cancelling changes past totals.
+                </span>
               </div>
 
               <div className={`${styles.kpiCard} ${styles.kpiDark}`}>
@@ -106,6 +150,40 @@ export default function OwnerDashboardPage() {
                   {totals.confirmedCount} active confirmed slots
                 </span>
               </div>
+            </div>
+
+            <div
+              className={styles.panel}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+                paddingBlock: '1rem',
+              }}
+            >
+              <p className="sm">
+                {excludeSelf
+                  ? 'Self-bookings excluded from summary totals.'
+                  : `Includes ${totals.selfBookings?.count || 0} self-booking(s) (net ${formatINR(totals.selfBookings?.netPaise || 0)}).`}
+              </p>
+              <label
+                className="mono sm"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={excludeSelf}
+                  onChange={(e) => setExcludeSelf(e.target.checked)}
+                />
+                Exclude my own bookings
+              </label>
             </div>
 
             <div className={styles.panel}>
@@ -204,6 +282,11 @@ export default function OwnerDashboardPage() {
                         <tr key={row.turfId}>
                           <td>
                             <strong>{row.turfName}</strong>
+                            {row.selfBookings?.count > 0 ? (
+                              <div className="sm" style={{ opacity: 0.7 }}>
+                                {row.selfBookings.count} self-booking(s)
+                              </div>
+                            ) : null}
                           </td>
                           <td>{row.confirmedCount}</td>
                           <td>{row.cancelledCount}</td>
@@ -276,6 +359,7 @@ export default function OwnerDashboardPage() {
                         <th>Status</th>
                         <th>Price</th>
                         <th>Net Earned</th>
+                        <th>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -286,17 +370,37 @@ export default function OwnerDashboardPage() {
                             : b.status === 'CANCELLED'
                               ? b.pricePaise - (b.refund?.amountPaise || 0)
                               : 0;
+                        const canOwnerCancel =
+                          b.status === 'CONFIRMED' &&
+                          new Date(b.slotStart).getTime() > Date.now();
                         return (
                           <tr key={b._id}>
                             <td>
                               <strong>{b.user?.name || 'Player'}</strong>
+                              {b.isSelfBooking ? (
+                                <span
+                                  className="mono sm"
+                                  style={{
+                                    marginLeft: '0.4rem',
+                                    padding: '0.1rem 0.35rem',
+                                    background: 'var(--base-300)',
+                                    color: 'var(--ink-on-accent)',
+                                  }}
+                                >
+                                  Self
+                                </span>
+                              ) : null}
                               <div className="sm" style={{ opacity: 0.7 }}>
                                 {b.user?.email}
                               </div>
                             </td>
                             <td>{b.turf?.name}</td>
                             <td className="mono sm">
-                              {b.date} · {b.startTime}
+                              {b.date} ·{' '}
+                              {fmtTurfTime(
+                                b.slotStart,
+                                b.turf?.timezone || 'Asia/Kolkata',
+                              )}
                             </td>
                             <td className="mono sm">{b.status}</td>
                             <td>{formatINR(b.pricePaise)}</td>
@@ -307,6 +411,20 @@ export default function OwnerDashboardPage() {
                                   -{formatINR(b.refund.amountPaise)} (
                                   {b.refund.reason})
                                 </div>
+                              ) : null}
+                            </td>
+                            <td>
+                              {canOwnerCancel ? (
+                                <button
+                                  type="button"
+                                  className={styles.ghostBtn}
+                                  onClick={() => {
+                                    setCancelError('');
+                                    setCancelTarget(b);
+                                  }}
+                                >
+                                  Cancel booking
+                                </button>
                               ) : null}
                             </td>
                           </tr>
@@ -320,6 +438,16 @@ export default function OwnerDashboardPage() {
           </div>
         </div>
       </section>
+
+      {cancelTarget ? (
+        <OwnerCancelModal
+          booking={cancelTarget}
+          busy={cancelBusy}
+          error={cancelError}
+          onConfirm={handleOwnerCancel}
+          onClose={() => setCancelTarget(null)}
+        />
+      ) : null}
     </>
   );
 }

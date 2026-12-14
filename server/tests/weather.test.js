@@ -393,4 +393,29 @@ describe('weather resilience, provider fallback chain, key rotation, and fail-op
     expect(bookRes.body.booking.rainChanceAtBooking).toBeNull();
     expect(bookRes.body.booking.rainProvider).toBeNull();
   });
+
+  it('marks elapsed hours of today as status past with rainChance null', async () => {
+    process.env.WEATHER_MODE = 'mock';
+    const owner = await createUser();
+    const turf = await createTurf(owner.user.id, {
+      openTime: '06:00',
+      closeTime: '14:00',
+    });
+
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-20T04:30:00.000Z')); // 10:00 IST
+
+    const res = await request(app).get(
+      `/api/turfs/${turf._id}/weather?date=2026-12-20`,
+    );
+    expect(res.status).toBe(200);
+    const pastHours = res.body.slots.slice(0, 5); // 06:00..10:00 IST (10:00 <= now)
+    expect(pastHours.every((s) => s.status === 'past' && s.rainChance === null)).toBe(
+      true,
+    );
+    const futureHours = res.body.slots.slice(5); // 11:00..13:00 IST
+    expect(futureHours.every((s) => s.status === 'ok' && s.rainChance === 30)).toBe(
+      true,
+    );
+  });
 });

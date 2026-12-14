@@ -144,4 +144,40 @@ describe('slots service', () => {
     expect(viewForU1[4].holdExpiresAt).toBeUndefined();
     expect(viewForU1[4].user).toBeUndefined();
   });
+
+  it('handles Europe/London DST spring-forward (23 slots), fall-back (25 slots), and normal day (24 slots)', () => {
+    // 2026-03-29: Europe/London clocks go forward at 01:00 -> 02:00 (23 real hours)
+    const spring = generateSlots({
+      openTime: '00:00',
+      closeTime: '24:00',
+      timezone: 'Europe/London',
+      date: '2026-03-29',
+    });
+    expect(spring).toHaveLength(23);
+    expect(new Set(spring.map((s) => s.startUtc.getTime())).size).toBe(23);
+    expect(spring.some((s) => s.startTime === '01:00')).toBe(false);
+
+    // 2026-10-25: Europe/London clocks go back at 02:00 -> 01:00 (25 real hours)
+    const autumn = generateSlots({
+      openTime: '00:00',
+      closeTime: '24:00',
+      timezone: 'Europe/London',
+      date: '2026-10-25',
+    });
+    expect(autumn).toHaveLength(25);
+    const ones = autumn.filter((s) => s.startTime === '01:00');
+    expect(ones).toHaveLength(2);
+    expect(ones[0].startUtc.getTime()).not.toBe(ones[1].startUtc.getTime());
+    expect(ones[0].offsetMinutes).toBe(60);
+    expect(ones[1].offsetMinutes).toBe(0);
+
+    // Normal London day: 24 slots
+    const normal = generateSlots({
+      openTime: '00:00',
+      closeTime: '24:00',
+      timezone: 'Europe/London',
+      date: '2026-06-15',
+    });
+    expect(normal).toHaveLength(24);
+  });
 });

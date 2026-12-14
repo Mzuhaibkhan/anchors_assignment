@@ -37,6 +37,7 @@ describe('cancel quote and atomic cancel endpoints', () => {
       .send({ expectedAmountPaise: qEarly.body.amountPaise });
     expect(cEarly.status).toBe(200);
     expect(cEarly.body.booking.status).toBe('CANCELLED');
+    expect(cEarly.body.booking.cancelledBy).toBe('USER');
     expect(cEarly.body.booking.isActive).toBe(false);
     expect(cEarly.body.booking.refund).toMatchObject({
       amountPaise: 200000,
@@ -178,5 +179,128 @@ describe('cancel quote and atomic cancel endpoints', () => {
       .send({});
     expect(startedCancel.status).toBe(409);
     expect(startedCancel.body.error.code).toBe('SLOT_STARTED');
+  });
+
+  it('supports owner-initiated cancellation with 100% refund, $literal safety, parallel owner/player race, and strict guards', async () => {
+    const owner = await createUser();
+    const otherOwner = await createUser();
+    const player = await createUser();
+    const turf = await createTurf(owner.user.id, { pricePerHourPaise: 150000 });
+
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-20T02:30:00.000Z')); // 08:00 IST
+
+    const b1 = await bookSlot({
+      token: player.token,
+      turfId: turf._id,
+      date: '2026-12-20',
+      startTime: '18:00',
+    });
+    expect(b1.status).toBe(201);
+
+    // Anonymous, player, and otherOwner cannot invoke owner cancel.
+    const anonRes = await request(app)
+      .post(`/api/owner/bookings/${b1.body.booking._id}/cancel`)
+      .send({});
+    expect(anonRes.status).toBe(401);
+
+    const playerCallingOwner = await request(app)
+      .post(`/api/owner/bookings/${b1.body.booking._id}/cancel`)
+      .set('Authorization', `Bearer ${player.token}`)
+      .send({});
+    expect(playerCallingOwner.status).toBe(404);
+
+    const intruderOwner = await request(app)
+      .post(`/api/owner/bookings/${b1.body.booking._id}/cancel`)
+      .set('Authorization', `Bearer ${otherOwner.token}`)
+      .send({});
+    expect(intruderOwner.status).toBe(404);
+
+    // Unknown body fields rejected by .strict().
+    const badBody = await request(app)
+      .post(`/api/owner/bookings/${b1.body.booking._id}/cancel`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ status: 'CANCELLED', refund: { amountPaise: 0 } });
+    expect(badBody.status).toBe(400);
+
+    // Owner cancels with literal `$pricePaise` text -> stored as plain text, refund 100%.
+    const ownerRes = await request(app)
+      .post(`/api/owner/bookings/${b1.body.booking._id}/cancel`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ reason: '$pricePaise' });
+    expect(ownerRes.status).toBe(200);
+    expect(ownerRes.body.booking.status).toBe('CANCELLED');
+    expect(ownerRes.body.booking.cancelledBy).toBe('OWNER');
+    expect(ownerRes.body.booking.cancelReason).toBe('$pricePaise');
+    expect(ownerRes.body.booking.refund).toMatchObject({
+      amountPaise: 150000,
+      percent: 100,
+      reason: 'OWNER_CANCELLED',
+    });
+
+    // Slot is FREE again.
+    const slots = await request(app).get(
+      `/api/turfs/${turf._id}/slots?date=2026-12-20`,
+    );
+    expect(slots.body.slots.find((s) => s.startTime === '18:00').status).toBe(
+      'FREE',
+    );
+
+    // Cancelling again -> 409 NOT_CANCELLABLE.
+    const secondOwnerCancel = await request(app)
+      .post(`/api/owner/bookings/${b1.body.booking._id}/cancel`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({});
+    expect(secondOwnerCancel.status).toBe(409);
+
+    // Held booking cannot be owner-cancelled -> 409 NOT_CANCELLABLE.
+    const held = await request(app)
+      .post('/api/bookings/hold')
+      .set('Authorization', `Bearer ${player.token}`)
+      .send({
+        turfId: turf._id.toString(),
+        date: '2026-12-20',
+        startTime: '19:00',
+      });
+    const cancelHold = await request(app)
+      .post(`/api/owner/bookings/${held.body.booking._id}/cancel`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({});
+    expect(cancelHold.status).toBe(409);
+    expect(cancelHold.body.error.code).toBe('NOT_CANCELLABLE');
+
+    // Parallel owner cancel + player cancel race -> exactly one 200, one 409.
+    const bRace = await bookSlot({
+      token: player.token,
+      turfId: turf._id,
+      date: '2026-12-20',
+      startTime: '20:00',
+    });
+    const [rOwner, rPlayer] = await Promise.all([
+      request(app)
+        .post(`/api/owner/bookings/${bRace.body.booking._id}/cancel`)
+        .set('Authorization', `Bearer ${owner.token}`)
+        .send({ reason: 'Rain washout' }),
+      request(app)
+        .post(`/api/bookings/${bRace.body.booking._id}/cancel`)
+        .set('Authorization', `Bearer ${player.token}`)
+        .send({}),
+    ]);
+    expect([rOwner.status, rPlayer.status].sort()).toEqual([200, 409]);
+
+    // Started slot -> 409 SLOT_STARTED.
+    const bStart = await bookSlot({
+      token: player.token,
+      turfId: turf._id,
+      date: '2026-12-20',
+      startTime: '11:00',
+    });
+    vi.setSystemTime(new Date('2026-12-20T05:30:00.000Z')); // 11:00 IST
+    const startedOwner = await request(app)
+      .post(`/api/owner/bookings/${bStart.body.booking._id}/cancel`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({});
+    expect(startedOwner.status).toBe(409);
+    expect(startedOwner.body.error.code).toBe('SLOT_STARTED');
   });
 });

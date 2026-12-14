@@ -19,8 +19,19 @@ export function maxDateInZone(zone = 'Asia/Kolkata', maxDays = 30) {
   return DateTime.now().setZone(zone).plus({ days: maxDays }).toISODate();
 }
 
+export function fmtTurfTime(iso, tz = 'Asia/Kolkata') {
+  if (!iso) return '';
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: tz,
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+    timeZoneName: 'short',
+  }).format(new Date(iso));
+}
+
 export function formatSlotTime(isoUtc, zone = 'Asia/Kolkata') {
-  return DateTime.fromISO(isoUtc).setZone(zone).toFormat('HH:mm');
+  return fmtTurfTime(isoUtc, zone);
 }
 
 export function formatDateTimeLabel(isoUtc, zone = 'Asia/Kolkata') {

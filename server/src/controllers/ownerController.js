@@ -6,6 +6,7 @@ import {
   getOwnerBookings,
   getOwnerSummary,
   getOwnerTurfs,
+  ownerCancelBooking,
 } from '../services/ownerService.js';
 
 const optionalNonEmpty = (schema) =>
@@ -22,6 +23,25 @@ export const ownerBookingsQuerySchema = z
   })
   .strict();
 
+export const ownerSummaryQuerySchema = z
+  .object({
+    excludeSelf: optionalNonEmpty(z.enum(['true', 'false'])),
+  })
+  .strict();
+
+export const ownerCancelBodySchema = z.preprocess(
+  (val) => val ?? {},
+  z
+    .object({
+      reason: z
+        .string()
+        .trim()
+        .max(200, 'Reason cannot exceed 200 characters')
+        .optional(),
+    })
+    .strict(),
+);
+
 export async function handleOwnerTurfs(req, res) {
   const result = await getOwnerTurfs(req.user.id);
   res.status(200).json(result);
@@ -36,6 +56,16 @@ export async function handleOwnerBookings(req, res) {
 }
 
 export async function handleOwnerSummary(req, res) {
-  const result = await getOwnerSummary(req.user.id);
+  const excludeSelf = req.query.excludeSelf === 'true';
+  const result = await getOwnerSummary(req.user.id, { excludeSelf });
+  res.status(200).json(result);
+}
+
+export async function handleOwnerCancelBooking(req, res) {
+  const result = await ownerCancelBooking({
+    bookingId: req.params.id,
+    ownerId: req.user.id,
+    reason: req.body.reason,
+  });
   res.status(200).json(result);
 }

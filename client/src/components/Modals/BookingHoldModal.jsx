@@ -1,7 +1,7 @@
 import styles from './Modal.module.css';
 import { FiX } from 'react-icons/fi';
 import { useCountdown } from '../../hooks/useCountdown';
-import { formatCountdown, formatINR } from '../../utils/format';
+import { fmtTurfTime, formatCountdown, formatINR } from '../../utils/format';
 import Button from '../Button/Button';
 
 export default function BookingHoldModal({
@@ -70,7 +70,15 @@ export default function BookingHoldModal({
             </div>
             <div className={styles.summaryCell}>
               <span className="mono sm">Slot Hour</span>
-              <strong>{holdData.startTime} (1 hr)</strong>
+              <strong>
+                {holdData.booking.slotStart || holdData.slotStart
+                  ? fmtTurfTime(
+                      holdData.booking.slotStart || holdData.slotStart,
+                      turf.timezone || 'Asia/Kolkata',
+                    )
+                  : holdData.startTime}{' '}
+                (1 hr)
+              </strong>
             </div>
             <div className={styles.summaryCell}>
               <span className="mono sm">Sport</span>
@@ -104,7 +112,8 @@ export default function BookingHoldModal({
               <p className="mono sm">Sky Check · {rainChance}% Rain</p>
               <p className="sm">
                 Low rain probability. Standard cancellation rules apply (&ge;24h:
-                100%, &lt;24h dry: 50%).
+                100%, &lt;24h dry: 50%). If the forecast rises to 60% or more
+                within 24 hours of your slot, cancelling gives a full refund.
               </p>
             </div>
           )}

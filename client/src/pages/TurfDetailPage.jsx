@@ -102,11 +102,13 @@ export default function TurfDetailPage() {
         booking: {
           _id: slot.bookingId,
           date,
+          slotStart: slot.start,
           pricePaise: slot.pricePaise,
         },
         holdExpiresAt: slot.holdExpiresAt,
         rainChanceAtBooking: weatherSlot?.rainChance ?? null,
         startTime: slot.startTime,
+        slotStart: slot.start,
       });
       return;
     }
@@ -121,6 +123,7 @@ export default function TurfDetailPage() {
           turfId: id,
           date,
           startTime: slot.startTime,
+          slotStart: slot.start,
         },
       });
       if (res.serverNow) {
@@ -132,6 +135,7 @@ export default function TurfDetailPage() {
         holdExpiresAt: res.holdExpiresAt,
         rainChanceAtBooking: res.rainChanceAtBooking,
         startTime: slot.startTime,
+        slotStart: slot.start,
       });
       loadSlots({ silent: true });
     } catch (err) {
@@ -206,6 +210,8 @@ export default function TurfDetailPage() {
   }, [loadSlots]);
 
   const zone = turf?.timezone || 'Asia/Kolkata';
+  const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zoneDiffers = Boolean(turf && browserZone && browserZone !== zone);
   const minDate = todayInZone(zone);
   const maxDate = maxDateInZone(zone, 30);
   const isOwner = Boolean(user && turfOwnerId && user.id === turfOwnerId);
@@ -280,6 +286,14 @@ export default function TurfDetailPage() {
               </div>
             </div>
 
+            {zoneDiffers ? (
+              <div className={styles.alertWarn}>
+                <p className="mono sm">
+                  Times are in the turf&apos;s time zone ({zone}).
+                </p>
+              </div>
+            ) : null}
+
             {actionBanner ? (
               <div className={styles.alertSuccess}>
                 <p>{actionBanner}</p>
@@ -295,6 +309,7 @@ export default function TurfDetailPage() {
             ) : (
               <SlotGrid
                 slots={slots}
+                timezone={zone}
                 weatherByStartIso={weather.byStartIso}
                 weatherProvider={weather.provider}
                 weatherLoading={weather.loading}

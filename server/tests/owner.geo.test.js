@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { app } from '../src/app.js';
+import { Booking } from '../src/models/Booking.js';
+import { Turf } from '../src/models/Turf.js';
 import { bookSlot, createTurf, createUser, dateInZone } from './helpers.js';
 
 describe('owner analytics, near-me geoNear, geocoding, and turf guards', () => {
@@ -81,6 +83,10 @@ describe('owner analytics, near-me geoNear, geocoding, and turf guards', () => {
       grossPaise: 300000,
       refundedPaise: 150000,
       netPaise: 150000,
+      selfBookings: {
+        count: 0,
+        netPaise: 0,
+      },
     });
     expect(summaryA.body.turfs).toHaveLength(1);
 
@@ -252,5 +258,129 @@ describe('owner analytics, near-me geoNear, geocoding, and turf guards', () => {
 
     const getDeleted = await request(app).get(`/api/turfs/${turfId}`);
     expect(getDeleted.status).toBe(404);
+  });
+
+  it('enforces hold-aware hours guard (confirmed blocks, active hold blocks, expired hold allows, widening allows)', async () => {
+    const owner = await createUser();
+    const player = await createUser();
+    const turf = await createTurf(owner.user.id, {
+      openTime: '08:00',
+      closeTime: '22:00',
+    });
+    const date = dateInZone(4);
+
+    // 1. Widening hours always succeeds.
+    const widen = await request(app)
+      .patch(`/api/turfs/${turf._id}`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ openTime: '06:00', closeTime: '24:00' });
+    expect(widen.status).toBe(200);
+
+    // 2. Active hold at 21:00 blocks shrinking closeTime to 21:00 with details.held.
+    const holdRes = await request(app)
+      .post('/api/bookings/hold')
+      .set('Authorization', `Bearer ${player.token}`)
+      .send({ turfId: turf._id.toString(), date, startTime: '21:00' });
+    expect(holdRes.status).toBe(201);
+
+    const shrinkWithHold = await request(app)
+      .patch(`/api/turfs/${turf._id}`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ closeTime: '21:00' });
+    expect(shrinkWithHold.status).toBe(409);
+    expect(shrinkWithHold.body.error.code).toBe('TURF_HAS_BOOKINGS');
+    expect(shrinkWithHold.body.error.details.held).toHaveLength(1);
+    expect(shrinkWithHold.body.error.details.confirmed).toHaveLength(0);
+
+    const afterFailedShrink = await Turf.findById(turf._id).lean();
+    expect(afterFailedShrink.closeTime).toBe('24:00');
+
+    // 3. Once hold expires (even before sweeper), shrinking hours succeeds.
+    await Booking.updateOne(
+      { _id: holdRes.body.booking._id },
+      { $set: { holdExpiresAt: new Date(Date.now() - 10_000) } },
+    );
+    const shrinkAfterExpiry = await request(app)
+      .patch(`/api/turfs/${turf._id}`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ closeTime: '21:00' });
+    expect(shrinkAfterExpiry.status).toBe(200);
+    expect(shrinkAfterExpiry.body.turf.closeTime).toBe('21:00');
+
+    // 4. Confirmed booking at 20:00 blocks shrinking closeTime to 20:00 with details.confirmed.
+    const conf = await bookSlot({
+      token: player.token,
+      turfId: turf._id,
+      date,
+      startTime: '20:00',
+    });
+    expect(conf.status).toBe(201);
+
+    const shrinkWithConf = await request(app)
+      .patch(`/api/turfs/${turf._id}`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ closeTime: '20:00' });
+    expect(shrinkWithConf.status).toBe(409);
+    expect(shrinkWithConf.body.error.details.confirmed).toHaveLength(1);
+    expect((await Turf.findById(turf._id).lean()).closeTime).toBe('21:00');
+  });
+
+  it('flags owner self-bookings, supports excludeSelf=true, and zeros net revenue on owner cancel', async () => {
+    const owner = await createUser();
+    const player = await createUser();
+    const turf = await createTurf(owner.user.id, { pricePerHourPaise: 100000 });
+    const date = dateInZone(5);
+
+    const selfBook = await bookSlot({
+      token: owner.token,
+      turfId: turf._id,
+      date,
+      startTime: '10:00',
+    });
+    expect(selfBook.status).toBe(201);
+    expect(selfBook.body.booking.isSelfBooking).toBe(true);
+
+    const playerBook = await bookSlot({
+      token: player.token,
+      turfId: turf._id,
+      date,
+      startTime: '11:00',
+    });
+    expect(playerBook.status).toBe(201);
+    expect(playerBook.body.booking.isSelfBooking).toBe(false);
+
+    const withSelf = await request(app)
+      .get('/api/owner/summary')
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(withSelf.status).toBe(200);
+    expect(withSelf.body.totals.netPaise).toBe(200000);
+    expect(withSelf.body.totals.selfBookings).toEqual({
+      count: 1,
+      netPaise: 100000,
+    });
+
+    const withoutSelf = await request(app)
+      .get('/api/owner/summary?excludeSelf=true')
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(withoutSelf.status).toBe(200);
+    expect(withoutSelf.body.totals.netPaise).toBe(100000);
+    expect(withoutSelf.body.totals.selfBookings).toEqual({
+      count: 0,
+      netPaise: 0,
+    });
+
+    // Owner cancels playerBook -> contributes 0 net.
+    const ownerCancel = await request(app)
+      .post(`/api/owner/bookings/${playerBook.body.booking._id}/cancel`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ reason: 'Floodlight maintenance' });
+    expect(ownerCancel.status).toBe(200);
+
+    const afterCancel = await request(app)
+      .get('/api/owner/summary?excludeSelf=true')
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(afterCancel.body.totals.grossPaise).toBe(100000);
+    expect(afterCancel.body.totals.refundedPaise).toBe(100000);
+    expect(afterCancel.body.totals.netPaise).toBe(0);
   });
 });

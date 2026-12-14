@@ -58,6 +58,11 @@ const bookingSchema = new mongoose.Schema(
       type: Boolean,
       required: true,
     },
+    isSelfBooking: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
     rainChanceAtBooking: {
       type: Number,
       default: null,
@@ -81,6 +86,16 @@ const bookingSchema = new mongoose.Schema(
     cancelledAt: {
       type: Date,
       default: null,
+    },
+    cancelledBy: {
+      type: String,
+      enum: ['USER', 'OWNER'],
+      default: null,
+    },
+    cancelReason: {
+      type: String,
+      default: null,
+      maxlength: 200,
     },
   },
   {
