@@ -1,0 +1,146 @@
+.wrap {
+  position: relative;
+  width: 100%;
+}
+
+.grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  border-top: 1px dashed var(--border-dash);
+  border-left: 1px dashed var(--border-dash);
+  background-color: var(--base-100);
+}
+
+.highlight {
+  --notch: 1.1rem;
+  --stroke: 3px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  pointer-events: none;
+  box-sizing: border-box;
+  background:
+    linear-gradient(var(--base-300), var(--base-300)) left top / var(--notch)
+      var(--stroke) no-repeat,
+    linear-gradient(var(--base-300), var(--base-300)) left top / var(--stroke)
+      var(--notch) no-repeat,
+    linear-gradient(var(--base-300), var(--base-300)) right top / var(--notch)
+      var(--stroke) no-repeat,
+    linear-gradient(var(--base-300), var(--base-300)) right top / var(--stroke)
+      var(--notch) no-repeat,
+    linear-gradient(var(--base-300), var(--base-300)) left bottom / var(--notch)
+      var(--stroke) no-repeat,
+    linear-gradient(var(--base-300), var(--base-300)) left bottom /
+      var(--stroke) var(--notch) no-repeat,
+    linear-gradient(var(--base-300), var(--base-300)) right bottom /
+      var(--notch) var(--stroke) no-repeat,
+    linear-gradient(var(--base-300), var(--base-300)) right bottom /
+      var(--stroke) var(--notch) no-repeat;
+  transition:
+    transform 0.22s ease,
+    width 0.22s ease,
+    height 0.22s ease,
+    opacity 0.2s ease;
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.9rem;
+  min-height: 148px;
+  padding: 1.15rem;
+  border-right: 1px dashed var(--border-dash);
+  border-bottom: 1px dashed var(--border-dash);
+  background: var(--base-100);
+  color: var(--base-500);
+  text-align: left;
+  transition: background-color 0.18s ease;
+}
+
+.interactive {
+  cursor: pointer;
+}
+
+.interactive:hover:not(:disabled) {
+  background-color: rgba(102, 205, 170, 0.12);
+}
+
+.cell:disabled {
+  cursor: not-allowed;
+}
+
+.heldByYou {
+  background-color: var(--base-300);
+  color: var(--ink-on-accent);
+  cursor: pointer;
+}
+
+.heldByYou:hover:not(:disabled) {
+  background-color: var(--base-350);
+}
+
+.booked {
+  background-color: var(--base-400);
+  color: var(--base-100);
+  opacity: 0.86;
+}
+
+.heldOther {
+  background-color: #d9d6ce;
+  color: #3f3d38;
+}
+
+.past {
+  background-color: var(--base-200);
+  color: #77746d;
+  opacity: 0.72;
+}
+
+.topRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.timeLabel {
+  font-size: 1.45rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.statusTag {
+  font-family: 'Google Sans Code', 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.18rem 0.45rem;
+  border: 1px dashed currentColor;
+}
+
+.bottomRow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.priceAction {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .highlight {
+    display: none;
+  }
+}

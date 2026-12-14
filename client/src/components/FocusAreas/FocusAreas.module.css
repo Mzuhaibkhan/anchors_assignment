@@ -1,0 +1,61 @@
+.focusAreas {
+  width: 100%;
+}
+
+.inner {
+  display: flex;
+  padding: 0;
+}
+
+.area {
+  flex: 1;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.75rem;
+  clip-path: polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%);
+  will-change: clip-path;
+}
+
+.accent {
+  background-color: var(--base-300);
+  color: var(--ink-on-accent);
+}
+
+.dark {
+  background-color: var(--base-400);
+  color: var(--base-100);
+}
+
+.light {
+  background-color: var(--base-100);
+  color: var(--base-500);
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 3rem;
+}
+
+.icon {
+  transform-origin: center;
+}
+
+@media (max-width: 900px) {
+  .inner {
+    flex-direction: column;
+  }
+
+  .area {
+    min-height: 260px;
+  }
+}

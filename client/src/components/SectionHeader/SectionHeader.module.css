@@ -1,0 +1,38 @@
+.wrap {
+  position: relative;
+  width: 100%;
+  z-index: 1;
+}
+
+.wrapOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.bar {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.v2 {
+  justify-content: flex-end;
+  gap: 6rem;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bullet {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex-shrink: 0;
+  background-color: var(--base-300);
+  transform-origin: center;
+}

@@ -1,0 +1,101 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  background-color: var(--base-100);
+  border: 1px dashed var(--border-dash);
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.card:hover {
+  border-color: var(--base-400);
+  transform: translateY(-2px);
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.sportBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.6rem;
+  background-color: var(--base-300);
+  color: var(--ink-on-accent);
+  font-family: 'Google Sans Code', 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.distBadge {
+  padding: 0.25rem 0.55rem;
+  background-color: var(--base-200);
+  font-family: 'Google Sans Code', 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.title {
+  font-size: 1.55rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.address {
+  font-size: 0.95rem;
+  color: #4b4942;
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed var(--border-dash);
+}
+
+.price {
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+
+.actions {
+  display: flex;
+  gap: 0.6rem;
+  align-items: stretch;
+}
+
+.viewBtn {
+  flex: 1;
+}
+
+.editLink {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 1rem;
+  border: 1px dashed var(--border-dash);
+  text-decoration: none;
+  font-family: 'Google Sans Code', 'IBM Plex Mono', monospace;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  transition: background-color 0.2s ease;
+}
+
+.editLink:hover {
+  background-color: var(--base-200);
+}

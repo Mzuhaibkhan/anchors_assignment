@@ -1,0 +1,104 @@
+.hero {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100svh;
+  min-height: 620px;
+  overflow: hidden;
+  transform-origin: center center;
+}
+
+.hero[data-hero-intro] {
+  opacity: 0;
+}
+
+.heroBg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.heroContent {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 2rem;
+  padding-bottom: 2.25rem;
+}
+
+.heroTitle {
+  max-width: 11ch;
+  color: var(--base-500);
+  text-shadow: 0 1px 0 rgba(232, 230, 224, 0.55);
+}
+
+.heroCtas {
+  display: flex;
+  gap: 0.75rem;
+  overflow: hidden;
+}
+
+.ctaPrimary {
+  width: 260px;
+}
+
+.ctaSecondary {
+  width: 210px;
+}
+
+.about {
+  position: relative;
+  width: 100%;
+  min-height: 54svh;
+  background-color: var(--base-200);
+  display: flex;
+  align-items: center;
+  padding-block: 6rem;
+}
+
+.aboutCols {
+  display: flex;
+  width: 100%;
+  gap: 2rem;
+}
+
+.aboutCol {
+  flex: 1;
+}
+
+.aboutCopy {
+  flex: 3;
+}
+
+@media (max-width: 900px) {
+  .heroHeader {
+    display: none;
+  }
+
+  .heroContent {
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+  }
+
+  .heroTitle {
+    max-width: none;
+  }
+
+  .heroCtas {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .ctaPrimary,
+  .ctaSecondary {
+    width: 100%;
+  }
+
+  .aboutCol {
+    display: none;
+  }
+}

@@ -1,0 +1,38 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.55rem;
+  border: 1px dashed rgba(0, 0, 0, 0.22);
+  background-color: var(--base-200);
+  color: var(--base-500);
+  font-family: 'Google Sans Code', 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.high {
+  background-color: var(--warn-bg);
+  border-color: var(--warn);
+  color: var(--warn);
+  font-weight: 500;
+}
+
+.ok {
+  background-color: rgba(102, 205, 170, 0.2);
+  border-color: var(--base-350);
+  color: var(--base-400);
+}
+
+.muted {
+  opacity: 0.72;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}

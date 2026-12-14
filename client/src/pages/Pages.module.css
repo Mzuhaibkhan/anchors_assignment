@@ -1,0 +1,217 @@
+.pageBody {
+  background-color: var(--base-200);
+  padding-block: 3.5rem 6rem;
+  min-height: 55svh;
+}
+
+.panel {
+  background-color: var(--base-100);
+  border: 1px dashed var(--border-dash);
+  padding: 1.75rem;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  border-top: 1px dashed var(--border-dash);
+  border-left: 1px dashed var(--border-dash);
+  background-color: var(--base-100);
+}
+
+.kpiCard {
+  padding: 1.5rem;
+  border-right: 1px dashed var(--border-dash);
+  border-bottom: 1px dashed var(--border-dash);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.kpiAccent {
+  background-color: var(--base-300);
+  color: var(--ink-on-accent);
+}
+
+.kpiDark {
+  background-color: var(--base-400);
+  color: var(--base-100);
+}
+
+.kpiValue {
+  font-size: clamp(28px, 3vw, 44px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.fieldFull {
+  grid-column: 1 / -1;
+}
+
+.input,
+.select {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: 1px dashed rgba(0, 0, 0, 0.25);
+  background-color: var(--base-100);
+  color: var(--base-500);
+  font-size: 1rem;
+  outline: none;
+}
+
+.input:focus,
+.select:focus {
+  border-color: var(--base-400);
+  border-style: solid;
+}
+
+.fieldError {
+  color: var(--danger);
+  font-size: 0.88rem;
+}
+
+.alertError {
+  padding: 1rem 1.25rem;
+  background-color: var(--danger-bg);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+}
+
+.alertSuccess {
+  padding: 1.25rem;
+  background-color: rgba(102, 205, 170, 0.22);
+  border: 1px dashed var(--base-400);
+  color: var(--ink-on-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.alertWarn {
+  padding: 1rem 1.25rem;
+  background-color: var(--warn-bg);
+  border: 1px dashed var(--warn);
+  color: #7c2d12;
+}
+
+.tableWrap {
+  width: 100%;
+  overflow-x: auto;
+  background-color: var(--base-100);
+  border: 1px dashed var(--border-dash);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: 0.95rem 1rem;
+  border-bottom: 1px dashed var(--border-dash);
+  font-size: 0.94rem;
+}
+
+.table th {
+  font-family: 'Google Sans Code', 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  background-color: var(--base-200);
+}
+
+.ghostBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1rem;
+  background-color: var(--base-200);
+  color: var(--base-500);
+  border: 1px dashed var(--border-dash);
+  cursor: pointer;
+  text-decoration: none;
+  font-family: 'Google Sans Code', 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+.ghostBtnActive {
+  background-color: var(--base-300);
+  color: var(--ink-on-accent);
+  border-color: var(--base-400);
+}
+
+.dangerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.75rem 1.15rem;
+  background-color: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  cursor: pointer;
+  font-family: 'Google Sans Code', 'IBM Plex Mono', monospace;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+}
+
+.bookingCard {
+  background-color: var(--base-100);
+  border: 1px dashed var(--border-dash);
+  padding: 1.4rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  font-family: 'Google Sans Code', 'IBM Plex Mono', monospace;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  border: 1px dashed currentColor;
+}
+
+.badgeConfirmed {
+  background-color: var(--base-400);
+  color: var(--base-100);
+  border-color: var(--base-400);
+}
+
+.badgeHeld {
+  background-color: var(--base-300);
+  color: var(--ink-on-accent);
+  border-color: var(--base-400);
+}
+
+.badgeCancelled {
+  background-color: var(--base-200);
+  color: var(--base-500);
+}
+
+@media (max-width: 768px) {
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+}

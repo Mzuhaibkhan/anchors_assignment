@@ -1,0 +1,160 @@
+.section {
+  background-color: var(--base-200);
+  padding-block: 4.5rem;
+}
+
+.controlsBox {
+  background-color: var(--base-100);
+  border: 1px dashed var(--border-dash);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.searchRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.input {
+  flex: 1;
+  min-width: 220px;
+  padding: 0.8rem 1rem;
+  border: 1px dashed rgba(0, 0, 0, 0.25);
+  background-color: var(--base-100);
+  color: var(--base-500);
+  font-size: 1rem;
+  outline: none;
+}
+
+.input:focus {
+  border-color: var(--base-400);
+  border-style: solid;
+}
+
+.select {
+  padding: 0.8rem 1rem;
+  border: 1px dashed rgba(0, 0, 0, 0.25);
+  background-color: var(--base-100);
+  color: var(--base-500);
+  font-size: 0.92rem;
+}
+
+.nearBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1.25rem;
+  background-color: var(--base-300);
+  color: var(--ink-on-accent);
+  border: none;
+  cursor: pointer;
+  font-family: 'Google Sans Code', 'IBM Plex Mono', monospace;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+}
+
+.nearBtn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.ghostBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.75rem 1rem;
+  background: var(--base-200);
+  color: var(--base-500);
+  border: 1px dashed var(--border-dash);
+  cursor: pointer;
+  font-family: 'Google Sans Code', 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+.sportGrid {
+  display: flex;
+  flex-wrap: wrap;
+  border-top: 1px dashed var(--border-dash);
+  border-left: 1px dashed var(--border-dash);
+}
+
+.sportBtn {
+  flex: 1;
+  min-width: 110px;
+  padding: 0.75rem 0.9rem;
+  background: var(--base-100);
+  border: none;
+  border-right: 1px dashed var(--border-dash);
+  border-bottom: 1px dashed var(--border-dash);
+  cursor: pointer;
+  font-family: 'Google Sans Code', 'IBM Plex Mono', monospace;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  transition: background-color 0.18s ease;
+}
+
+.sportBtn:hover {
+  background-color: rgba(102, 205, 170, 0.15);
+}
+
+.sportBtnActive {
+  background-color: var(--base-300);
+  color: var(--ink-on-accent);
+  font-weight: 500;
+}
+
+.areaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border-dash);
+}
+
+.geoNotice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background-color: rgba(102, 205, 170, 0.2);
+  border: 1px dashed var(--base-400);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 1.25rem;
+}
+
+.stateBox {
+  padding: 2.5rem;
+  background-color: var(--base-100);
+  border: 1px dashed var(--border-dash);
+  text-align: center;
+}
+
+.errorBox {
+  padding: 1rem 1.25rem;
+  background-color: var(--danger-bg);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  margin-bottom: 1rem;
+}
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px dashed var(--border-dash);
+}
