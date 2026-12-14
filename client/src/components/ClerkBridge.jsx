@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useAuth as useClerkAuth, useClerk } from '@clerk/clerk-react';
+import { useAuth as useClerkAuth, useClerk } from '@clerk/react';
 import { useAuth } from '../context/AuthContext';
 import { getToken as getLocalToken } from '../api/client';
 

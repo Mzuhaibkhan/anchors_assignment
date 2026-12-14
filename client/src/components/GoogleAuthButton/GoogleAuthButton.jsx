@@ -1,7 +1,7 @@
 import styles from './GoogleAuthButton.module.css';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth as useClerkAuth, useSignIn, useSignUp } from '@clerk/clerk-react';
+import { useAuth as useClerkAuth, useSignIn, useSignUp } from '@clerk/react';
 import { useAuth } from '../../context/AuthContext';
 
 export const OAUTH_REDIRECT_KEY = 'turfup_oauth_redirect';
@@ -31,17 +31,18 @@ function GoogleIcon() {
 }
 
 function ActiveGoogleButton({ mode = 'signin', redirectTo = '/turfs', onError }) {
-  const { signIn, isLoaded: signInLoaded } = useSignIn();
-  const { signUp, isLoaded: signUpLoaded } = useSignUp();
-  const { isSignedIn, getToken } = useClerkAuth();
+  const { signIn, fetchStatus: signInFetchStatus } = useSignIn();
+  const { signUp, fetchStatus: signUpFetchStatus } = useSignUp();
+  const { isLoaded, isSignedIn, getToken } = useClerkAuth();
   const { loginWithClerk } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
 
-  const isLoaded = mode === 'signup' ? signUpLoaded : signInLoaded;
+  const fetching =
+    (mode === 'signup' ? signUpFetchStatus : signInFetchStatus) === 'fetching';
 
   const handleClick = async () => {
-    if (!isLoaded || busy) return;
+    if (!isLoaded || busy || fetching) return;
     setBusy(true);
     onError?.('');
 
@@ -59,14 +60,18 @@ function ActiveGoogleButton({ mode = 'signin', redirectTo = '/turfs', onError })
       }
 
       const authResource = mode === 'signup' ? signUp : signIn;
-      await authResource.authenticateWithRedirect({
+      const result = await authResource.sso({
         strategy: 'oauth_google',
-        redirectUrl: '/sso-callback',
-        redirectUrlComplete: '/sso-callback?complete=1',
+        redirectUrl: '/sso-callback?complete=1',
+        redirectCallbackUrl: '/sso-callback',
       });
+      if (result?.error) {
+        throw result.error;
+      }
     } catch (err) {
       onError?.(
         err?.errors?.[0]?.longMessage ||
+          err?.longMessage ||
           err?.message ||
           'Could not initiate Google sign-in.',
       );
@@ -78,7 +83,7 @@ function ActiveGoogleButton({ mode = 'signin', redirectTo = '/turfs', onError })
     <button
       type="button"
       onClick={handleClick}
-      disabled={!isLoaded || busy}
+      disabled={!isLoaded || busy || fetching}
       className={styles.googleBtn}
     >
       <GoogleIcon />

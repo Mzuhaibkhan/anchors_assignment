@@ -2,9 +2,9 @@ import styles from './Pages.module.css';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  AuthenticateWithRedirectCallback,
+  HandleSSOCallback,
   useAuth as useClerkAuth,
-} from '@clerk/clerk-react';
+} from '@clerk/react';
 import { useAuth } from '../context/AuthContext';
 import { OAUTH_REDIRECT_KEY } from '../components/GoogleAuthButton/GoogleAuthButton';
 import PageHeader from '../components/PageHeader/PageHeader';
@@ -69,9 +69,25 @@ function ActiveCallback() {
             )}
           </div>
           {!isComplete ? (
-            <AuthenticateWithRedirectCallback
-              signInForceRedirectUrl="/sso-callback?complete=1"
-              signUpForceRedirectUrl="/sso-callback?complete=1"
+            <HandleSSOCallback
+              navigateToApp={({ decorateUrl }) => {
+                const nextUrl = decorateUrl('/sso-callback?complete=1');
+                if (nextUrl.startsWith('http')) {
+                  window.location.href = nextUrl;
+                  return;
+                }
+                navigate(nextUrl, { replace: true });
+              }}
+              navigateToSignIn={() =>
+                setError(
+                  'Google sign-in was cancelled or requires additional verification.',
+                )
+              }
+              navigateToSignUp={() =>
+                setError(
+                  'Could not complete Google sign-up. Please try again.',
+                )
+              }
             />
           ) : null}
         </div>
