@@ -27,14 +27,37 @@ export function createApp() {
       contentSecurityPolicy: {
         directives: {
           ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+          'script-src': [
+            "'self'",
+            "'unsafe-inline'",
+            'https://*.clerk.accounts.dev',
+            'https://challenges.cloudflare.com',
+          ],
           'style-src': [
             "'self'",
             "'unsafe-inline'",
             'https://fonts.googleapis.com',
           ],
           'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
-          'img-src': ["'self'", 'data:', 'blob:'],
-          'connect-src': ["'self'", 'https:'],
+          'img-src': [
+            "'self'",
+            'data:',
+            'blob:',
+            'https://img.clerk.com',
+            'https://lh3.googleusercontent.com',
+          ],
+          'connect-src': [
+            "'self'",
+            'https:',
+            'https://*.clerk.accounts.dev',
+          ],
+          'frame-src': [
+            "'self'",
+            'https://*.clerk.accounts.dev',
+            'https://accounts.google.com',
+            'https://challenges.cloudflare.com',
+          ],
+          'worker-src': ["'self'", 'blob:'],
         },
       },
     }),

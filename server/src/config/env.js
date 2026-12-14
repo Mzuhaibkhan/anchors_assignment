@@ -24,6 +24,9 @@ const envSchema = z.object({
     .min(32, 'JWT_SECRET must be at least 32 characters long'),
   JWT_EXPIRES_IN: z.string().min(1).default('7d'),
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(10),
+  CLERK_SECRET_KEY: z.string().optional().default(''),
+  CLERK_PUBLISHABLE_KEY: z.string().optional().default(''),
+  CLERK_AUTHORIZED_PARTIES: z.string().optional().default(''),
   CLIENT_ORIGIN: z.string().min(1).default('http://localhost:5173'),
   GEOCODER_USER_AGENT: z
     .string()

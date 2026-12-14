@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -18,7 +19,9 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [signingOut, setSigningOut] = useState(false);
   const [serverWaking, setServerWaking] = useState(false);
+  const clerkSignOutRef = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -98,9 +101,34 @@ export function AuthProvider({ children }) {
     return res.user;
   }, []);
 
-  const logout = useCallback(() => {
+  const loginWithClerk = useCallback(async (clerkToken) => {
+    const res = await apiRequest('/api/auth/clerk', {
+      method: 'POST',
+      body: { token: clerkToken },
+      token: null,
+    });
+    setToken(res.token);
+    setUser(res.user);
+    return res.user;
+  }, []);
+
+  const registerClerkSignOut = useCallback((fn) => {
+    clerkSignOutRef.current = fn;
+  }, []);
+
+  const logout = useCallback(async () => {
+    setSigningOut(true);
     setToken(null);
     setUser(null);
+    try {
+      if (typeof clerkSignOutRef.current === 'function') {
+        await clerkSignOutRef.current();
+      }
+    } catch {
+      // Ignore signOut errors.
+    } finally {
+      setSigningOut(false);
+    }
   }, []);
 
   return (
@@ -108,9 +136,12 @@ export function AuthProvider({ children }) {
       value={{
         user,
         loading,
+        signingOut,
         serverWaking,
         login,
         signup,
+        loginWithClerk,
+        registerClerkSignOut,
         logout,
       }}
     >

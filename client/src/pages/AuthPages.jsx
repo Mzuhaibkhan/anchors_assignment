@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import PageHeader from '../components/PageHeader/PageHeader';
 import Button from '../components/Button/Button';
+import GoogleAuthButton from '../components/GoogleAuthButton/GoogleAuthButton';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -49,6 +50,25 @@ export function LoginPage() {
             <form onSubmit={handleSubmit} className={styles.panel}>
               <div className={styles.stack}>
                 {error ? <div className={styles.alertError}>{error}</div> : null}
+
+                <GoogleAuthButton
+                  mode="signin"
+                  redirectTo={from}
+                  onError={setError}
+                />
+
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.75rem',
+                    opacity: 0.6,
+                  }}
+                >
+                  <span style={{ flex: 1, borderTop: '1px dashed var(--border-dash)' }} />
+                  <span className="mono sm">or email</span>
+                  <span style={{ flex: 1, borderTop: '1px dashed var(--border-dash)' }} />
+                </div>
 
                 <div className={styles.field}>
                   <label className="mono sm" htmlFor="login-email">
@@ -171,6 +191,25 @@ export function SignupPage() {
           <form onSubmit={handleSubmit} className={styles.panel}>
             <div className={styles.stack}>
               {error ? <div className={styles.alertError}>{error}</div> : null}
+
+              <GoogleAuthButton
+                mode="signup"
+                redirectTo={from}
+                onError={setError}
+              />
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.75rem',
+                  opacity: 0.6,
+                }}
+              >
+                <span style={{ flex: 1, borderTop: '1px dashed var(--border-dash)' }} />
+                <span className="mono sm">or email</span>
+                <span style={{ flex: 1, borderTop: '1px dashed var(--border-dash)' }} />
+              </div>
 
               <div className={styles.field}>
                 <label className="mono sm" htmlFor="signup-name">

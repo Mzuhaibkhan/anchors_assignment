@@ -4,6 +4,8 @@ import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { authLimiter } from '../middleware/rateLimit.js';
 import {
+  clerkBodySchema,
+  handleClerkAuth,
   handleLogin,
   handleMe,
   handleSignup,
@@ -24,6 +26,11 @@ router.post(
   '/login',
   validate({ body: loginBodySchema }),
   asyncHandler(handleLogin),
+);
+router.post(
+  '/clerk',
+  validate({ body: clerkBodySchema }),
+  asyncHandler(handleClerkAuth),
 );
 router.get('/me', requireAuth, asyncHandler(handleMe));
 

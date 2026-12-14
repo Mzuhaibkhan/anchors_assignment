@@ -40,6 +40,9 @@ beforeEach(async () => {
   delete process.env.GEOAPIFY_KEYS;
   delete process.env.WEATHER_PROVIDERS;
   delete process.env.GEOCODE_PROVIDERS;
+  delete process.env.CLERK_SECRET_KEY;
+  delete process.env.CLERK_PUBLISHABLE_KEY;
+  delete process.env.CLERK_AUTHORIZED_PARTIES;
 });
 
 afterEach(() => {

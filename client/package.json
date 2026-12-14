@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@clerk/clerk-react": "^5.61.12",
     "@gsap/react": "^2.1.2",
     "@unlocalhosted/dither-icons": "^0.2.5",
     "gsap": "^3.15.0",

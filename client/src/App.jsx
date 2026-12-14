@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { ClerkProvider } from '@clerk/clerk-react';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import gsap from 'gsap';
@@ -9,13 +10,17 @@ import Menu from './components/Menu/Menu';
 import Footer from './components/Footer/Footer';
 import DitherCursorTrail from './components/DitherCursorTrail/DitherCursorTrail';
 import ProtectedRoute from './components/ProtectedRoute';
+import ClerkBridge from './components/ClerkBridge';
 import HomePage from './pages/HomePage';
 import TurfsPage from './pages/TurfsPage';
 import TurfDetailPage from './pages/TurfDetailPage';
 import MyBookingsPage from './pages/MyBookingsPage';
 import TurfFormPage from './pages/TurfFormPage';
 import OwnerDashboardPage from './pages/OwnerDashboardPage';
+import SSOCallbackPage from './pages/SSOCallbackPage';
 import { LoginPage, SignupPage } from './pages/AuthPages';
+
+const CLERK_PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -127,6 +132,7 @@ function AppShell() {
           />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
+          <Route path="/sso-callback" element={<SSOCallbackPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
@@ -137,6 +143,20 @@ function AppShell() {
 }
 
 export default function App() {
+  if (CLERK_PUBLISHABLE_KEY) {
+    return (
+      <ClerkProvider
+        publishableKey={CLERK_PUBLISHABLE_KEY}
+        afterSignOutUrl="/"
+      >
+        <AuthProvider>
+          <ClerkBridge />
+          <AppShell />
+        </AuthProvider>
+      </ClerkProvider>
+    );
+  }
+
   return (
     <AuthProvider>
       <AppShell />
