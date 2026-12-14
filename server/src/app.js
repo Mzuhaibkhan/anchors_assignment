@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -19,33 +22,66 @@ export function createApp() {
   const app = express();
 
   app.set('trust proxy', 1);
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+          'style-src': [
+            "'self'",
+            "'unsafe-inline'",
+            'https://fonts.googleapis.com',
+          ],
+          'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+          'img-src': ["'self'", 'data:', 'blob:'],
+          'connect-src': ["'self'", 'https:'],
+        },
+      },
+    }),
+  );
 
   const allowedOrigins = new Set(env.clientOrigins);
+  if (process.env.RENDER_EXTERNAL_URL) {
+    allowedOrigins.add(process.env.RENDER_EXTERNAL_URL.replace(/\/+$/, ''));
+  }
   if (env.NODE_ENV !== 'production') {
     allowedOrigins.add('http://localhost:5173');
     allowedOrigins.add('http://127.0.0.1:5173');
   }
 
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const clientDistDir = path.resolve(__dirname, '../../client/dist');
+  const clientIndexHtml = path.join(clientDistDir, 'index.html');
+  const hasBuiltClient =
+    env.NODE_ENV !== 'test' && fs.existsSync(clientIndexHtml);
+
   app.use(
-    cors({
-      origin(origin, callback) {
-        if (!origin) return callback(null, true);
-        const normalized = origin.replace(/\/+$/, '');
-        if (allowedOrigins.has(normalized)) {
-          return callback(null, true);
+    cors((req, callback) => {
+      const origin = req.header('Origin');
+      if (!origin) return callback(null, { origin: true, credentials: false });
+
+      const normalized = origin.replace(/\/+$/, '');
+      if (allowedOrigins.has(normalized)) {
+        return callback(null, { origin: true, credentials: false });
+      }
+      if (
+        env.NODE_ENV !== 'production' &&
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalized)
+      ) {
+        return callback(null, { origin: true, credentials: false });
+      }
+      if (hasBuiltClient) {
+        try {
+          if (new URL(normalized).host === req.header('Host')) {
+            return callback(null, { origin: true, credentials: false });
+          }
+        } catch {
+          // Invalid Origin URL falls through to forbidden error.
         }
-        if (
-          env.NODE_ENV !== 'production' &&
-          /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalized)
-        ) {
-          return callback(null, true);
-        }
-        return callback(
-          new HttpError(403, 'FORBIDDEN', `Origin ${origin} not allowed by CORS`),
-        );
-      },
-      credentials: false,
+      }
+      return callback(
+        new HttpError(403, 'FORBIDDEN', `Origin ${origin} not allowed by CORS`),
+      );
     }),
   );
 
@@ -69,6 +105,16 @@ export function createApp() {
   app.use('/api/bookings', bookingRoutes);
   app.use('/api/owner', ownerRoutes);
   app.use('/api/geocode', geocodeRoutes);
+
+  if (hasBuiltClient) {
+    app.use(express.static(clientDistDir));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api') || req.path === '/health') {
+        return next();
+      }
+      return res.sendFile(clientIndexHtml);
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

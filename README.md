@@ -56,6 +56,22 @@ npm run dev     # Starts Vite on http://localhost:5173
 
 ---
 
+## Deploying on Render (Docker, No Blueprint)
+
+The root [Dockerfile](Dockerfile) and [.dockerignore](.dockerignore) build both the Vite frontend and Express backend into a single container (Express serves `/api/*`, `/health`, and the built SPA from `client/dist`):
+
+1. On Render, click **New + → Web Service** and connect this GitHub repo.
+2. Leave **Root Directory** blank (repo root). Render detects `Dockerfile` and sets **Language: Docker**.
+3. Set **Health Check Path** to `/health`.
+4. Add environment variables:
+   - `MONGODB_URI`: your MongoDB Atlas connection string (e.g. `.../turfup`)
+   - `JWT_SECRET`: random secret at least 32 characters long
+   - `GEOCODER_USER_AGENT`: `TurfUp/1.0 (your-email@example.com)`
+   - Optional: `WEATHER_MODE` (`live` or `mock`), `CLIENT_ORIGIN` (only needed if also hosting a separate frontend on Vercel)
+5. Deploy! To seed demo accounts against Atlas once deployed, run `MONGODB_URI="<atlas-uri>" JWT_SECRET="<secret>" npm run seed` inside `server/` (or via Render Shell).
+
+---
+
 ## Environment Variables
 
 See [server/.env.example](server/.env.example) and [client/.env.example](client/.env.example) for the complete list:
