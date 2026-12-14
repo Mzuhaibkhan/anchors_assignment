@@ -74,6 +74,19 @@ const turfSchema = new mongoose.Schema(
       required: true,
       default: 'Asia/Kolkata',
     },
+    geocodeProvider: {
+      type: String,
+      default: null,
+    },
+    geocodeCheck: {
+      type: String,
+      enum: ['AGREED', 'SINGLE_SOURCE', 'DISAGREED'],
+      default: 'SINGLE_SOURCE',
+    },
+    geocodeDistanceM: {
+      type: Number,
+      default: null,
+    },
     isActive: {
       type: Boolean,
       required: true,

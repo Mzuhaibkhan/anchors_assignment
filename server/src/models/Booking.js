@@ -9,6 +9,7 @@ const refundSchema = new mongoose.Schema(
     reason: { type: String, required: true },
     rainChanceUsed: { type: Number, default: null },
     rainSource: { type: String, required: true },
+    rainProvider: { type: String, default: null },
     at: { type: Date, required: true },
   },
   { _id: false },
@@ -59,6 +60,10 @@ const bookingSchema = new mongoose.Schema(
     },
     rainChanceAtBooking: {
       type: Number,
+      default: null,
+    },
+    rainProvider: {
+      type: String,
       default: null,
     },
     refund: {

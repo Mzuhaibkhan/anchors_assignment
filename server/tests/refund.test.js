@@ -195,8 +195,23 @@ describe('describeRefund', () => {
       describeRefund(
         { allowed: true, reason: 'RAIN_CHECK', rainChanceUsed: 75 },
         'live',
+        'weatherapi',
       ),
     ).toContain('75%');
+    expect(
+      describeRefund(
+        { allowed: true, reason: 'RAIN_CHECK', rainChanceUsed: 75 },
+        'live',
+        'weatherapi',
+      ),
+    ).toContain('via WeatherAPI.com');
+    expect(
+      describeRefund(
+        { allowed: true, reason: 'LATE_CANCEL', rainChanceUsed: 25 },
+        'live',
+        'custom-weather',
+      ),
+    ).toContain('via custom-weather');
     expect(
       describeRefund(
         { allowed: true, reason: 'RAIN_CHECK', rainChanceUsed: 70 },

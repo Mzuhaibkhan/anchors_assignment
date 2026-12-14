@@ -1,6 +1,17 @@
 import styles from './RainBadge.module.css';
 
-export default function RainBadge({ weatherSlot, loading, slotStatus }) {
+const PROVIDER_NAMES = {
+  'open-meteo': 'Open-Meteo',
+  weatherapi: 'WeatherAPI.com',
+  mock: 'Mock',
+};
+
+export default function RainBadge({
+  weatherSlot,
+  weatherProvider,
+  loading,
+  slotStatus,
+}) {
   if (slotStatus === 'PAST' || weatherSlot?.status === 'past') {
     return null;
   }
@@ -26,13 +37,17 @@ export default function RainBadge({ weatherSlot, loading, slotStatus }) {
   }
 
   const isHigh = Boolean(weatherSlot.high);
+  const providerLabel = weatherProvider
+    ? PROVIDER_NAMES[weatherProvider] || weatherProvider
+    : '';
+  const viaText = providerLabel ? ` (via ${providerLabel})` : '';
   return (
     <span
       className={`${styles.badge} ${isHigh ? styles.high : styles.ok}`}
       title={
         isHigh
-          ? 'High rain warning (>= threshold): 100% rain-check refund applies if cancelled before start while rain stays high'
-          : 'Rain probability'
+          ? `High rain warning (>= threshold)${viaText}: 100% rain-check refund applies if cancelled before start while rain stays high`
+          : `Rain probability${viaText}`
       }
     >
       <span className={styles.dot} aria-hidden="true" />

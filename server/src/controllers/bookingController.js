@@ -101,8 +101,10 @@ export async function handleCreateHold(req, res) {
     holdExpiresAt: booking.holdExpiresAt.toISOString(),
     serverNow: now.toISOString(),
     rainChanceAtBooking: booking.rainChanceAtBooking,
+    rainProvider: booking.rainProvider,
     rain: {
       chance: booking.rainChanceAtBooking,
+      provider: booking.rainProvider,
       high:
         booking.rainChanceAtBooking != null &&
         booking.rainChanceAtBooking >= threshold,

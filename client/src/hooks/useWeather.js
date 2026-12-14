@@ -4,6 +4,7 @@ import { apiRequest } from '../api/client';
 export function useWeather(turfId, date) {
   const [loading, setLoading] = useState(true);
   const [weatherStatus, setWeatherStatus] = useState('loading');
+  const [provider, setProvider] = useState(null);
   const [byStartIso, setByStartIso] = useState(() => new Map());
   const [threshold, setThreshold] = useState(60);
 
@@ -21,12 +22,14 @@ export function useWeather(turfId, date) {
       }
       setByStartIso(map);
       setWeatherStatus(data.status || 'unavailable');
+      setProvider(data.provider ?? null);
       if (typeof data.threshold === 'number') {
         setThreshold(data.threshold);
       }
     } catch {
       setByStartIso(new Map());
       setWeatherStatus('unavailable');
+      setProvider(null);
     } finally {
       setLoading(false);
     }
@@ -36,5 +39,5 @@ export function useWeather(turfId, date) {
     load();
   }, [load]);
 
-  return { loading, weatherStatus, byStartIso, threshold, reload: load };
+  return { loading, weatherStatus, provider, byStartIso, threshold, reload: load };
 }

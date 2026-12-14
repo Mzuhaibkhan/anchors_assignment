@@ -7,7 +7,7 @@ import { HttpError } from '../utils/HttpError.js';
 import { assertValidObjectId } from '../utils/objectId.js';
 import { escapeRegex } from '../utils/regex.js';
 import { parseHour } from '../utils/time.js';
-import { geocode } from './geocoding.js';
+import { geocodeForSave } from './geocoding.js';
 import { expireStaleHolds } from './bookingService.js';
 
 export async function createTurf({
@@ -29,7 +29,7 @@ export async function createTurf({
     );
   }
 
-  const geo = await geocode(address);
+  const geo = await geocodeForSave(address);
 
   const turf = await Turf.create({
     owner: ownerId,
@@ -45,6 +45,9 @@ export async function createTurf({
     openTime,
     closeTime,
     timezone: process.env.DEFAULT_TIMEZONE ?? env.DEFAULT_TIMEZONE,
+    geocodeProvider: geo.provider,
+    geocodeCheck: geo.check,
+    geocodeDistanceM: geo.distanceM ?? null,
     isActive: true,
   });
 
@@ -198,13 +201,16 @@ export async function updateTurf({ turfId, userId, updates, now = new Date() }) 
     updates.address.trim() !== turf.address
   ) {
     const trimmedAddress = updates.address.trim();
-    const geo = await geocode(trimmedAddress);
+    const geo = await geocodeForSave(trimmedAddress);
     turf.address = trimmedAddress;
     turf.geocodedAddress = geo.displayName;
     turf.location = {
       type: 'Point',
       coordinates: [geo.lng, geo.lat],
     };
+    turf.geocodeProvider = geo.provider;
+    turf.geocodeCheck = geo.check;
+    turf.geocodeDistanceM = geo.distanceM ?? null;
   }
 
   if (updates.name !== undefined) turf.name = updates.name.trim();

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { geocode } from '../services/geocoding.js';
+import { geocodeOne } from '../services/geocoding.js';
 
 export const geocodeQuerySchema = z
   .object({
@@ -8,6 +8,6 @@ export const geocodeQuerySchema = z
   .strict();
 
 export async function handleGeocode(req, res) {
-  const result = await geocode(req.query.q);
+  const result = await geocodeOne(req.query.q);
   res.status(200).json(result);
 }

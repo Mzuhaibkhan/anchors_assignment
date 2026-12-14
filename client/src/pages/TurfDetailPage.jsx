@@ -296,6 +296,7 @@ export default function TurfDetailPage() {
               <SlotGrid
                 slots={slots}
                 weatherByStartIso={weather.byStartIso}
+                weatherProvider={weather.provider}
                 weatherLoading={weather.loading}
                 serverOffsetMs={serverOffsetMs}
                 pendingStartTime={pendingStartTime}
@@ -303,6 +304,21 @@ export default function TurfDetailPage() {
                 onHoldExpire={() => loadSlots({ silent: true })}
               />
             )}
+
+            <p className="mono sm" style={{ opacity: 0.65 }}>
+              Weather data by{' '}
+              <a
+                href="https://open-meteo.com/"
+                target="_blank"
+                rel="noreferrer"
+                style={{ textDecoration: 'underline' }}
+              >
+                Open-Meteo.com
+              </a>
+              {weather.provider && weather.provider !== 'open-meteo'
+                ? ` · Active fallback: ${weather.provider}`
+                : ''}
+            </p>
           </div>
         </div>
       </section>

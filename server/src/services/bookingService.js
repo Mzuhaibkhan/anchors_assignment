@@ -124,11 +124,12 @@ export async function occupySlot({
     }
   }
 
-  const rainChanceAtBooking = await getBestEffortSlotRain({
-    turf,
-    slotStart: targetSlot.startUtc,
-    now,
-  });
+  const { rainChance: rainChanceAtBooking, rainProvider } =
+    await getBestEffortSlotRain({
+      turf,
+      slotStart: targetSlot.startUtc,
+      now,
+    });
 
   // Lazy expiry on this exact slot before attempting insert.
   await expireStaleHolds({ turf: turf._id, slotStart: targetSlot.startUtc }, now);
@@ -152,6 +153,7 @@ export async function occupySlot({
       status,
       isActive: true,
       rainChanceAtBooking,
+      rainProvider,
       refund: null,
       holdExpiresAt,
       confirmedAt: status === 'CONFIRMED' ? now : null,
@@ -329,7 +331,7 @@ async function computeQuoteForBooking({ booking, turf, now }) {
     );
   }
 
-  const message = describeRefund(result, rain.source);
+  const message = describeRefund(result, rain.source, rain.rainProvider);
   return {
     bookingId: booking._id.toString(),
     pricePaise: booking.pricePaise,
@@ -339,6 +341,7 @@ async function computeQuoteForBooking({ booking, turf, now }) {
     message,
     rainChanceUsed: result.rainChanceUsed,
     rainSource: rain.source,
+    rainProvider: rain.rainProvider ?? null,
     quotedAt: now.toISOString(),
   };
 }
@@ -457,6 +460,7 @@ export async function cancelBooking({
           reason: quote.reason,
           rainChanceUsed: quote.rainChanceUsed,
           rainSource: quote.rainSource,
+          rainProvider: quote.rainProvider,
           at: now,
         },
       },

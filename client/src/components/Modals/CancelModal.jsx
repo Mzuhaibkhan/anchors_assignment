@@ -65,7 +65,7 @@ export default function CancelModal({
                   <span className="mono sm">Rain Used</span>
                   <strong>
                     {quote.rainChanceUsed != null
-                      ? `${quote.rainChanceUsed}% (${quote.rainSource})`
+                      ? `${quote.rainChanceUsed}% (${quote.rainSource}${quote.rainProvider ? ` · ${quote.rainProvider}` : ''})`
                       : quote.rainSource}
                   </strong>
                 </div>

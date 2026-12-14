@@ -34,6 +34,12 @@ beforeEach(async () => {
   resetWeatherState();
   clearGeocodeCache();
   process.env.WEATHER_MODE = 'mock';
+  delete process.env.WEATHERAPI_KEY;
+  delete process.env.WEATHERAPI_KEYS;
+  delete process.env.GEOAPIFY_API_KEY;
+  delete process.env.GEOAPIFY_KEYS;
+  delete process.env.WEATHER_PROVIDERS;
+  delete process.env.GEOCODE_PROVIDERS;
 });
 
 afterEach(() => {

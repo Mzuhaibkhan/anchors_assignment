@@ -43,6 +43,7 @@ export default function TurfFormPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState('');
   const [addressError, setAddressError] = useState('');
+  const [ambiguousCandidates, setAmbiguousCandidates] = useState([]);
   const [conflictingDates, setConflictingDates] = useState([]);
   const [savedTurf, setSavedTurf] = useState(null);
 
@@ -80,6 +81,7 @@ export default function TurfFormPage() {
     e.preventDefault();
     setError('');
     setAddressError('');
+    setAmbiguousCandidates([]);
     setConflictingDates([]);
     setSavedTurf(null);
 
@@ -113,6 +115,9 @@ export default function TurfFormPage() {
     } catch (err) {
       if (err.code === 'ADDRESS_NOT_FOUND') {
         setAddressError(err.message);
+      } else if (err.code === 'ADDRESS_AMBIGUOUS') {
+        setAddressError(err.message);
+        setAmbiguousCandidates(err.details?.candidates || []);
       } else if (err.code === 'TURF_HAS_BOOKINGS') {
         setError(err.message);
         setConflictingDates(err.details?.conflictingDates || []);
@@ -167,6 +172,19 @@ export default function TurfFormPage() {
                   Coordinates [lng, lat]:{' '}
                   {savedTurf.location.coordinates.join(', ')}
                 </p>
+                {savedTurf.geocodeCheck ? (
+                  <p className="mono sm">
+                    Geocode verification:{' '}
+                    {savedTurf.geocodeCheck === 'AGREED'
+                      ? 'Verified by 2 sources'
+                      : savedTurf.geocodeCheck === 'DISAGREED'
+                        ? 'Sources differ, please check the pin'
+                        : 'Single source'}
+                    {savedTurf.geocodeProvider
+                      ? ` (${savedTurf.geocodeProvider})`
+                      : ''}
+                  </p>
+                ) : null}
                 <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
                   <Button
                     variant="secondary"
@@ -253,6 +271,18 @@ export default function TurfFormPage() {
                     />
                     {addressError ? (
                       <span className={styles.fieldError}>{addressError}</span>
+                    ) : null}
+                    {ambiguousCandidates.length > 0 ? (
+                      <div className={styles.alertWarn} style={{ marginTop: '0.4rem' }}>
+                        <p className="mono sm">Candidate matches from providers:</p>
+                        <ul style={{ paddingLeft: '1.1rem', marginTop: '0.25rem' }}>
+                          {ambiguousCandidates.map((c) => (
+                            <li key={`${c.provider}-${c.displayName}`} className="sm">
+                              <strong>{c.provider}:</strong> {c.displayName}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     ) : null}
                   </div>
 

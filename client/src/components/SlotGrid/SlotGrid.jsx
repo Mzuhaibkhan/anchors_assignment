@@ -16,6 +16,7 @@ function HoldTimerLabel({ holdExpiresAt, serverOffsetMs, onExpire }) {
 export default function SlotGrid({
   slots,
   weatherByStartIso,
+  weatherProvider,
   weatherLoading,
   serverOffsetMs,
   pendingStartTime,
@@ -131,6 +132,7 @@ export default function SlotGrid({
               <div className={styles.bottomRow}>
                 <RainBadge
                   weatherSlot={weatherSlot}
+                  weatherProvider={weatherProvider}
                   loading={weatherLoading}
                   slotStatus={slot.status}
                 />

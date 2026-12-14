@@ -1,5 +1,16 @@
 const ONE_DAY_MS = 24 * 3600 * 1000;
 
+const PROVIDER_LABELS = {
+  'open-meteo': 'Open-Meteo',
+  weatherapi: 'WeatherAPI.com',
+  mock: 'Mock',
+};
+
+function formatProvider(rainProvider) {
+  if (!rainProvider) return '';
+  return PROVIDER_LABELS[rainProvider] || rainProvider;
+}
+
 export function calculateRefund({
   pricePaise,
   slotStart,
@@ -40,7 +51,11 @@ export function calculateRefund({
   };
 }
 
-export function describeRefund(result, rainSource = 'unknown') {
+export function describeRefund(
+  result,
+  rainSource = 'unknown',
+  rainProvider = null,
+) {
   if (!result.allowed) {
     return 'Slot has already started and cannot be cancelled.';
   }
@@ -49,6 +64,9 @@ export function describeRefund(result, rainSource = 'unknown') {
     return '100% refund. Cancelled 24 hours or more before slot start.';
   }
 
+  const providerName = formatProvider(rainProvider);
+  const viaSuffix = providerName ? ` (via ${providerName})` : '';
+
   if (result.reason === 'RAIN_CHECK') {
     const sourceLabel =
       rainSource === 'booking_snapshot'
@@ -56,12 +74,12 @@ export function describeRefund(result, rainSource = 'unknown') {
         : rainSource === 'cache'
           ? ' (recent cached forecast)'
           : '';
-    return `100% refund. Rain check: ${result.rainChanceUsed}% chance of rain${sourceLabel}.`;
+    return `100% refund. Rain check: ${result.rainChanceUsed}% chance of rain${sourceLabel}${viaSuffix}.`;
   }
 
   if (result.rainChanceUsed == null) {
     return '50% refund. Rain data was unavailable, so the standard late-cancellation rule was applied.';
   }
 
-  return `50% refund. Cancelled within 24 hours with ${result.rainChanceUsed}% chance of rain (below threshold).`;
+  return `50% refund. Cancelled within 24 hours with ${result.rainChanceUsed}% chance of rain (below threshold)${viaSuffix}.`;
 }

@@ -260,7 +260,7 @@ export default function MyBookingsPage() {
                           </p>
                           <p className="sm">
                             {b.refund.rainChanceUsed != null
-                              ? `Rain chance used: ${b.refund.rainChanceUsed}% (${b.refund.rainSource})`
+                              ? `Rain chance used: ${b.refund.rainChanceUsed}% (${b.refund.rainSource}${b.refund.rainProvider ? ` · ${b.refund.rainProvider}` : ''})`
                               : `Rain source: ${b.refund.rainSource}`}
                           </p>
                         </div>
