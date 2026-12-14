@@ -10,6 +10,7 @@
     "test:watch": "cross-env NODE_ENV=test vitest",
     "test:coverage": "cross-env NODE_ENV=test vitest run --coverage",
     "seed": "node scripts/seed.js",
+    "seed:bookings": "node scripts/seedBookings.js",
     "concurrency": "node scripts/concurrency.js"
   },
   "dependencies": {
