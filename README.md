@@ -1,6 +1,5 @@
 # TurfUp — Weather-Aware Turf Booking & Rain-Check Platform
 
-**Live Frontend:** `<pending Vercel deploy URL>` · **Live API:** `<pending Render deploy URL>`
 
 TurfUp is a MERN stack sports turf discovery and booking platform built around **database-enforced concurrency**, **fail-open weather intelligence**, and **pure-function rain-check refunds**.
 
